@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "Visitor": {
+      "title": "Visitor",
+      "description": "Corporate gate-entry visitor or guest log record synchronized across web and Android apps.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number", "description": "Numeric serial or timestamp ID" },
+        "SL No": { "type": "number", "description": "Human-readable serial number" },
+        "sl_no": { "type": "number", "description": "Snake-case serial number" },
+        "date": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}$", "description": "Entry date in dd.MM.yyyy format" },
+        "Date": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}$", "description": "Human-readable entry date in dd.MM.yyyy format" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 150, "description": "Visitor full name" },
+        "Visitor Name": { "type": "string", "minLength": 1, "maxLength": 150, "description": "Human-readable visitor full name" },
+        "visitor_name": { "type": "string", "minLength": 1, "maxLength": 150, "description": "Snake-case visitor full name" },
+        "comeFrom": { "type": "string", "maxLength": 200, "description": "Company or origin address" },
+        "Come From/Company Name": { "type": "string", "maxLength": 200, "description": "Human-readable company or origin" },
+        "come_from": { "type": "string", "maxLength": 200, "description": "Snake-case company or origin" },
+        "purpose": { "type": "string", "maxLength": 150, "description": "Purpose of visit" },
+        "Purpose": { "type": "string", "maxLength": 150, "description": "Human-readable purpose of visit" },
+        "toDepartment": { "type": "string", "maxLength": 150, "description": "Destination department or person" },
+        "To": { "type": "string", "maxLength": 150, "description": "Human-readable destination department or person" },
+        "to": { "type": "string", "maxLength": 150, "description": "Snake-case destination department or person" },
+        "inTime": { "type": "string", "maxLength": 20, "description": "Check-in time in hh:mm a format" },
+        "In Time": { "type": "string", "maxLength": 20, "description": "Human-readable check-in time" },
+        "in_time": { "type": "string", "maxLength": 20, "description": "Snake-case check-in time" },
+        "outTime": { "type": "string", "maxLength": 30, "description": "Check-out time in hh:mm a format, empty string, or Not Checked Out" },
+        "Out Time": { "type": "string", "maxLength": 30, "description": "Human-readable check-out time" },
+        "out_time": { "type": "string", "maxLength": 30, "description": "Snake-case check-out time" },
+        "remarks": { "type": "string", "maxLength": 500, "description": "Additional gate remarks" },
+        "Remark": { "type": "string", "maxLength": 500, "description": "Human-readable gate remarks" },
+        "remark": { "type": "string", "maxLength": 500, "description": "Snake-case gate remarks" },
+        "enteredBy": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Operator userId who logged the entry" },
+        "Entered By": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Human-readable operator userId" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Operator userId alias" },
+        "updatedAt": { "type": "number", "description": "Last modified epoch milliseconds" }
+      },
+      "required": ["id", "date", "name", "inTime", "enteredBy", "updatedAt"]
+    },
+    "AppUser": {
+      "title": "AppUser",
+      "description": "Authorized gate operator or administrator account for Maheen Accessories Ltd.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "minLength": 2, "maxLength": 120, "description": "Operator login username" },
+        "user_id": { "type": "string", "minLength": 2, "maxLength": 120, "description": "Operator unique badge or staff ID" },
+        "userId": { "type": "string", "maxLength": 120, "description": "Camel-case alias for user_id" },
+        "email": { "type": "string", "maxLength": 180, "description": "Optional operator email address" },
+        "password": { "type": "string", "minLength": 4, "maxLength": 128, "description": "Operator password credential" },
+        "full_name": { "type": "string", "minLength": 1, "maxLength": 150, "description": "Operator full display name" },
+        "role": { "type": "string", "maxLength": 60, "description": "Operator role such as Security Guard or Admin" },
+        "branch_or_gate": { "type": "string", "maxLength": 100, "description": "Assigned gate or branch name" },
+        "is_active": { "type": "boolean", "description": "Whether operator account is active" },
+        "status": { "type": "string", "enum": ["Active", "Suspended"], "description": "Account status flag" },
+        "created_at": { "type": "number", "description": "Account creation epoch ms" },
+        "updated_at": { "type": "number", "description": "Account last update epoch ms" }
+      },
+      "required": ["username", "user_id", "password", "full_name", "role", "branch_or_gate", "is_active", "status"]
+    },
+    "ConnectionProbe": {
+      "title": "ConnectionProbe",
+      "description": "Read-only health probe document for measuring Firestore server latency.",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" }
+      }
+    }
+  },
+  "firestore": {
+    "/visitors/{visitorId}": {
+      "schema": { "$ref": "#/entities/Visitor" },
+      "description": "All corporate gate-entry visitor records keyed by unique numeric string ID."
+    },
+    "/app_users/{operatorId}": {
+      "schema": { "$ref": "#/entities/AppUser" },
+      "description": "Registered security operators and admins authorized to access the Visitor Register."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionProbe" },
+      "description": "Read-only connectivity probe document path (/test/connection)."
+    }
+  }
+}

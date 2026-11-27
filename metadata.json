@@ -1,0 +1,6 @@
+{
+  "name": "Visitor Register",
+  "description": "Enterprise corporate gate-entry Visitor / Guest In-Out Register for Maheen Accessories Ltd. with real-time Firebase Firestore synchronization, analytics, and high-resolution JPG/CSV export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

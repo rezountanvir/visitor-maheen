@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visitor Register — Maheen Accessories Ltd.</title>
+    <meta
+      name="description"
+      content="Enterprise corporate gate-entry Visitor / Guest In-Out Register for Maheen Accessories Ltd. with real-time Firebase Firestore synchronization, analytics, and high-resolution JPG/CSV export."
+    />
+    <meta property="og:title" content="Visitor Register — Maheen Accessories Ltd." />
+    <meta
+      property="og:description"
+      content="Enterprise corporate gate-entry Visitor / Guest In-Out Register for Maheen Accessories Ltd. (Dashergaon, Bandar, Narayanganj)."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('visitor_register_theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-600/20 selection:text-blue-900 dark:selection:text-blue-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      (function () {
+        var shown = false;
+
+        function renderBootNotice(title, message, steps) {
+          if (shown || window.__APP_MOUNTED__) return;
+          var root = document.getElementById('root');
+          if (!root || root.childNodes.length > 0) return;
+          shown = true;
+
+          var wrapper = document.createElement('div');
+          wrapper.style.cssText =
+            'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,sans-serif;';
+
+          var card = document.createElement('div');
+          card.style.cssText =
+            'max-width:520px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(15,23,42,0.08);';
+
+          var h1 = document.createElement('h1');
+          h1.textContent = title;
+          h1.style.cssText = 'margin:0 0 10px;font-size:18px;font-weight:700;color:#0f172a;';
+          card.appendChild(h1);
+
+          var p = document.createElement('p');
+          p.textContent = message;
+          p.style.cssText = 'margin:0 0 16px;font-size:14px;line-height:1.55;color:#475569;';
+          card.appendChild(p);
+
+          if (steps && steps.length) {
+            var ol = document.createElement('ol');
+            ol.style.cssText =
+              'margin:0 0 18px;padding-left:20px;font-size:13px;line-height:1.65;color:#334155;';
+            for (var i = 0; i < steps.length; i++) {
+              var li = document.createElement('li');
+              li.textContent = steps[i];
+              ol.appendChild(li);
+            }
+            card.appendChild(ol);
+          }
+
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Reload Page';
+          btn.style.cssText =
+            'padding:10px 18px;border:none;border-radius:10px;background:#0d47a1;color:#ffffff;font-size:13px;font-weight:600;cursor:pointer;';
+          btn.onclick = function () {
+            window.location.reload();
+          };
+          card.appendChild(btn);
+
+          wrapper.appendChild(card);
+          root.appendChild(wrapper);
+        }
+
+        function checkRawSourceDeploy() {
+          var scripts = document.querySelectorAll('script[type="module"]');
+          for (var i = 0; i < scripts.length; i++) {
+            var src = scripts[i].getAttribute('src') || '';
+            if (src.indexOf('/src/main.tsx') !== -1) {
+              return true;
+            }
+          }
+          return false;
+        }
+
+        function handleBootFailure(detail) {
+          if (window.__APP_MOUNTED__) return;
+          if (checkRawSourceDeploy()) {
+            renderBootNotice(
+              'GitHub Pages Deployment Source Needs Update',
+              'This site is currently serving raw source files (index.html + /src/main.tsx) instead of the compiled production build.',
+              [
+                'Open your GitHub repository and go to Settings -> Pages.',
+                'Under Build and deployment -> Source, change from "Deploy from a branch" to "GitHub Actions".',
+                'Open the Actions tab and wait for "Deploy Visitor Register to GitHub Pages" to finish with a green check mark.'
+              ]
+            );
+          } else {
+            renderBootNotice(
+              'Application Failed to Start',
+              detail || 'The application script could not load. Open browser DevTools (F12 -> Console) for details.',
+              []
+            );
+          }
+        }
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (window.__APP_MOUNTED__) return;
+            var target = event && event.target;
+            if (target && target.tagName === 'SCRIPT') {
+              handleBootFailure('Failed to load application script: ' + (target.src || 'module bundle'));
+            } else if (event && event.message) {
+              handleBootFailure(event.message);
+            }
+          },
+          true
+        );
+
+        window.addEventListener('unhandledrejection', function (event) {
+          if (window.__APP_MOUNTED__) return;
+          var reason = event && event.reason;
+          var msg = reason && reason.message ? reason.message : String(reason || 'Startup error');
+          handleBootFailure(msg);
+        });
+
+        window.setTimeout(function () {
+          if (!window.__APP_MOUNTED__) {
+            handleBootFailure();
+          }
+        }, 7000);
+      })();
+    </script>
+  </body>
+</html>

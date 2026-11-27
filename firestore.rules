@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringWithin(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStringWithin(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidDateStr(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}$');
+    }
+
+    function isValidTimestampOrNum(val) {
+      return val is number || val is timestamp || (val is string && val.size() <= 64);
+    }
+
+    // Standalone Visitor Validation Blueprint (Cross-platform schema)
+    function isValidVisitor(data) {
+      return data.keys().hasAll(['id', 'date', 'name', 'inTime', 'enteredBy', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'SL No', 'sl_no',
+          'date', 'Date',
+          'name', 'Visitor Name', 'visitor_name',
+          'comeFrom', 'Come From/Company Name', 'come_from',
+          'purpose', 'Purpose',
+          'toDepartment', 'To', 'to',
+          'inTime', 'In Time', 'in_time',
+          'outTime', 'Out Time', 'out_time',
+          'remarks', 'Remark', 'remark',
+          'enteredBy', 'Entered By', 'userId',
+          'updatedAt'
+        ])
+        && data.id is number
+        && (!('SL No' in data) || data['SL No'] is number)
+        && (!('sl_no' in data) || data.sl_no is number)
+        && isValidDateStr(data.date)
+        && (!('Date' in data) || isValidDateStr(data['Date']))
+        && isStringWithin(data.name, 1, 150)
+        && isOptionalStringWithin(data, 'Visitor Name', 150)
+        && isOptionalStringWithin(data, 'visitor_name', 150)
+        && isOptionalStringWithin(data, 'comeFrom', 200)
+        && isOptionalStringWithin(data, 'Come From/Company Name', 200)
+        && isOptionalStringWithin(data, 'come_from', 200)
+        && isOptionalStringWithin(data, 'purpose', 150)
+        && isOptionalStringWithin(data, 'Purpose', 150)
+        && isOptionalStringWithin(data, 'toDepartment', 150)
+        && isOptionalStringWithin(data, 'To', 150)
+        && isOptionalStringWithin(data, 'to', 150)
+        && isStringWithin(data.inTime, 1, 20)
+        && isOptionalStringWithin(data, 'In Time', 20)
+        && isOptionalStringWithin(data, 'in_time', 20)
+        && isOptionalStringWithin(data, 'outTime', 30)
+        && isOptionalStringWithin(data, 'Out Time', 30)
+        && isOptionalStringWithin(data, 'out_time', 30)
+        && isOptionalStringWithin(data, 'remarks', 500)
+        && isOptionalStringWithin(data, 'Remark', 500)
+        && isOptionalStringWithin(data, 'remark', 500)
+        && isStringWithin(data.enteredBy, 1, 128)
+        && isOptionalStringWithin(data, 'Entered By', 128)
+        && isOptionalStringWithin(data, 'userId', 128)
+        && data.updatedAt is number;
+    }
+
+    // Standalone AppUser Validation Blueprint (Cross-platform operator schema)
+    function isValidAppUser(data) {
+      return data.keys().hasAll(['username', 'user_id', 'password', 'full_name', 'role', 'branch_or_gate', 'is_active', 'status'])
+        && data.keys().hasOnly([
+          'username', 'user_id', 'userId', 'email', 'password',
+          'full_name', 'role', 'branch_or_gate', 'is_active', 'status',
+          'created_at', 'updated_at'
+        ])
+        && isStringWithin(data.username, 2, 120)
+        && isStringWithin(data.user_id, 2, 120)
+        && isOptionalStringWithin(data, 'userId', 120)
+        && isOptionalStringWithin(data, 'email', 180)
+        && isStringWithin(data.password, 4, 128)
+        && isStringWithin(data.full_name, 1, 150)
+        && isStringWithin(data.role, 1, 60)
+        && isStringWithin(data.branch_or_gate, 1, 100)
+        && data.is_active is bool
+        && (data.status == 'Active' || data.status == 'Suspended')
+        && (!('created_at' in data) || isValidTimestampOrNum(data.created_at))
+        && (!('updated_at' in data) || isValidTimestampOrNum(data.updated_at));
+    }
+
+    // Collection: visitors (Corporate gate-entry visitor register)
+    match /visitors/{visitorId} {
+      allow get: if isValidId(visitorId);
+      allow list: if true;
+
+      allow create: if isValidId(visitorId)
+        && isValidVisitor(incoming());
+
+      allow update: if isValidId(visitorId)
+        && isValidVisitor(incoming())
+        && (!('id' in existing()) || incoming().id == existing().id)
+        && (
+          // Action 1: Quick Check Out / Mark Not Checked Out
+          incoming().diff(existing()).affectedKeys().hasOnly(['outTime', 'Out Time', 'out_time', 'updatedAt'])
+          ||
+          // Action 2: Full Visitor Record Edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'Date',
+            'name', 'Visitor Name', 'visitor_name',
+            'comeFrom', 'Come From/Company Name', 'come_from',
+            'purpose', 'Purpose',
+            'toDepartment', 'To', 'to',
+            'inTime', 'In Time', 'in_time',
+            'outTime', 'Out Time', 'out_time',
+            'remarks', 'Remark', 'remark',
+            'enteredBy', 'Entered By', 'userId',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(visitorId);
+    }
+
+    // Collection: app_users (Live operator authentication & revocation listener)
+    match /app_users/{operatorId} {
+      allow get: if isValidId(operatorId);
+      allow list: if true;
+
+      allow create: if isValidId(operatorId)
+        && isValidAppUser(incoming());
+
+      allow update: if isValidId(operatorId)
+        && isValidAppUser(incoming())
+        && (
+          // Action 1: Toggle Active / Suspended Status
+          incoming().diff(existing()).affectedKeys().hasOnly(['is_active', 'status', 'updated_at'])
+          ||
+          // Action 2: Update Operator Profile
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'username', 'user_id', 'userId', 'email', 'password',
+            'full_name', 'role', 'branch_or_gate', 'is_active', 'status', 'updated_at'
+          ])
+        );
+
+      allow delete: if isValidId(operatorId);
+    }
+
+    // Read-only connection health probe
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+  }
+}
