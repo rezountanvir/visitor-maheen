@@ -15,6 +15,7 @@ import {
   db,
   getDbOrThrow,
   firebaseConfigError,
+  firebaseConfigMeta,
   handleFirestoreError,
   OperationType,
 } from './firebase';
@@ -210,6 +211,8 @@ export async function authenticateOperatorOnline(
         typeof data.username === 'string' ? data.username : '',
         typeof data.user_id === 'string' ? data.user_id : '',
         typeof data.userId === 'string' ? data.userId : '',
+        typeof data.full_name === 'string' ? data.full_name : '',
+        typeof data.fullName === 'string' ? data.fullName : '',
         typeof data.email === 'string' ? data.email : '',
       ]
         .map((c) => c.trim().toLowerCase())
@@ -234,10 +237,18 @@ export async function authenticateOperatorOnline(
     }
 
     if (!matchedDoc) {
+      const projectLabel = firebaseConfigMeta.projectId || 'unknown';
+      if (snapshot.empty) {
+        return {
+          success: false,
+          errorTitle: 'No Operator Accounts Found',
+          errorMessage: `Connected to Firebase project "${projectLabel}", which currently has 0 accounts in app_users. If you are on GitHub Pages, add your VITE_FIREBASE_* secrets in Repository Settings → Secrets and variables → Actions and redeploy.`,
+        };
+      }
       return {
         success: false,
         errorTitle: 'Invalid Credentials',
-        errorMessage: 'No registered operator account matched that Email ID / User ID.',
+        errorMessage: `No registered operator account matched that Username / User ID in Firebase project "${projectLabel}".`,
       };
     }
 

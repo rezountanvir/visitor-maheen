@@ -251,13 +251,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-              {/* Email ID / User ID Underline Input */}
+              {/* Username / User ID / Email Underline Input */}
               <div>
                 <label
                   htmlFor="login-identifier"
                   className="block text-xs font-semibold text-slate-500 mb-1"
                 >
-                  Email ID / User ID
+                  Username / User ID / Email
                 </label>
                 <input
                   id="login-identifier"
@@ -265,7 +265,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   autoComplete="username"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Enter your User ID or Email"
+                  placeholder="Enter your Username or User ID"
                   disabled={submitting}
                   className="w-full bg-transparent border-0 border-b-2 border-slate-200 focus:border-[#383838] focus:outline-none py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 transition-colors"
                 />
