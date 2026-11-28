@@ -589,7 +589,9 @@ export async function updateVisitorRecord(
   );
 
   try {
-    await updateDoc(doc(getDbOrThrow(), VISITORS_COLLECTION, existing.docId), payload);
+    await setDoc(doc(getDbOrThrow(), VISITORS_COLLECTION, existing.docId), payload, {
+      merge: true,
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

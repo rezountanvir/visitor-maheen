@@ -214,7 +214,14 @@ export const VisitorFormModal: React.FC<VisitorFormModalProps> = ({
       );
       onClose();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to save visitor record.');
+      let msg = err instanceof Error ? err.message : 'Failed to save visitor record.';
+      try {
+        const parsed = JSON.parse(msg);
+        if (parsed?.error) msg = String(parsed.error);
+      } catch {
+        // plain string error
+      }
+      setFormError(msg);
     } finally {
       setSaving(false);
     }
