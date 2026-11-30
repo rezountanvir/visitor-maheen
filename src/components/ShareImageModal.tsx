@@ -37,9 +37,25 @@ export const ShareImageModal: React.FC<ShareImageModalProps> = ({
       return;
     }
 
-    const { canvas, filename } = renderRegisterCanvas(visitors, selectedDate);
-    const previewUrl = canvas.toDataURL('image/jpeg', 0.85);
-    setCanvasData({ canvas, filename, previewUrl });
+    let cancelled = false;
+    const render = async () => {
+      try {
+        if (typeof document !== 'undefined' && document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+      } catch {
+        // Proceed with available fonts if font loading API fails
+      }
+      if (cancelled) return;
+      const { canvas, filename } = renderRegisterCanvas(visitors, selectedDate);
+      const previewUrl = canvas.toDataURL('image/jpeg', 0.96);
+      setCanvasData({ canvas, filename, previewUrl });
+    };
+
+    void render();
+    return () => {
+      cancelled = true;
+    };
   }, [open, visitors, selectedDate]);
 
   if (!open) return null;
@@ -106,7 +122,8 @@ export const ShareImageModal: React.FC<ShareImageModalProps> = ({
                 Share Register Image
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                {selectedDate} · {visitors.length} visitor(s) · 1920px HD
+                {selectedDate} · {visitors.length} visitor(s) · Full HD
+                {canvasData ? ` (${canvasData.canvas.width}×${canvasData.canvas.height}px)` : ''}
               </p>
             </div>
           </div>

@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Eye,
-  EyeOff,
   WifiOff,
   AlertCircle,
   ShieldAlert,
@@ -43,7 +41,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
   });
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState<boolean>(() => {
     try {
       return Boolean(localStorage.getItem(REMEMBER_ID_KEY));
@@ -279,26 +276,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 >
                   Password
                 </label>
-                <div className="relative">
-                  <input
-                    id="login-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    disabled={submitting}
-                    className="w-full bg-transparent border-0 border-b-2 border-slate-200 focus:border-[#383838] focus:outline-none py-2.5 pr-10 text-[15px] text-slate-900 placeholder:text-slate-400 transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+                <input
+                  id="login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  disabled={submitting}
+                  className="w-full bg-transparent border-0 border-b-2 border-slate-200 focus:border-[#383838] focus:outline-none py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 transition-colors [&::-ms-reveal]:hidden [&::-ms-clear]:hidden"
+                />
               </div>
 
               {/* Remember me + Live Connectivity Indicator */}

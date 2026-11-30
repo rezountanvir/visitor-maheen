@@ -243,10 +243,21 @@ export function renderRegisterCanvas(
   const totalHeight =
     HEADER_SECTION_HEIGHT + TABLE_HEADER_HEIGHT + bodyHeight + FOOTER_HEIGHT;
 
+  // Render at 2x Full HD (3840px physical width) for razor-sharp text and borders,
+  // stepping down safely only for extremely tall multi-hundred-row registers.
+  const MAX_CANVAS_HEIGHT = 15000;
+  const renderScale =
+    totalHeight * 2 <= MAX_CANVAS_HEIGHT
+      ? 2
+      : Math.max(1, Math.min(2, MAX_CANVAS_HEIGHT / totalHeight));
+
   const canvas = document.createElement('canvas');
-  canvas.width = CANVAS_WIDTH;
-  canvas.height = totalHeight;
+  canvas.width = Math.round(CANVAS_WIDTH * renderScale);
+  canvas.height = Math.round(totalHeight * renderScale);
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(renderScale, renderScale);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   // Crisp pure white background
   ctx.fillStyle = '#FFFFFF';
@@ -431,7 +442,7 @@ export async function downloadRegisterJpg(
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error('Failed to encode JPG image'))),
       'image/jpeg',
-      0.95
+      1.0
     );
   });
 
