@@ -69,11 +69,10 @@ import { ShareImageModal } from './ShareImageModal';
 const SHARE_TOGGLE_KEY = 'maheen_visitor_show_share_btn';
 
 const SEARCH_HINTS = [
-  'Search visitors...',
-  'Search visitor name...',
-  'Search purpose...',
-  'Search department...',
-  'Search company...',
+  'Search all database records...',
+  'Search visitor name, company, date...',
+  'Search purpose or department...',
+  'Search remarks or entered by...',
 ];
 
 type StatusFilter = 'all' | 'inside' | 'checked_out' | 'not_checked_out';
@@ -261,16 +260,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
       });
   }, [allVisitors, selectedDate]);
 
-  // Unique departments present on selected date for dropdown filter
+  const isGlobalSearch = searchQuery.trim().length > 0;
+
+  // Unique departments present for active scope (selected date normally, all records during search)
   const availableDepartments = useMemo(() => {
+    const source = isGlobalSearch ? allVisitors : dateVisitors;
     const set = new Set<string>();
-    for (const v of dateVisitors) {
+    for (const v of source) {
       if (v.toDepartment) set.add(v.toDepartment);
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [dateVisitors]);
+  }, [allVisitors, dateVisitors, isGlobalSearch]);
 
-  // Reset department filter if date changes and department no longer exists
+  // Reset department filter if scope changes and department no longer exists
   useEffect(() => {
     if (departmentFilter !== 'all' && !availableDepartments.includes(departmentFilter)) {
       setDepartmentFilter('all');
@@ -300,10 +302,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
     };
   }, [dateVisitors]);
 
-  // Filtered visitors by search query, status tab, and department
+  // Filtered visitors: when searching, query across ALL database records; otherwise filter selectedDate
   const filteredVisitors = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return dateVisitors.filter((v) => {
+    const baseList = q ? allVisitors : dateVisitors;
+
+    const matches = baseList.filter((v) => {
       if (statusFilter === 'inside' && !isVisitorInside(v.outTime)) return false;
       if (
         statusFilter === 'checked_out' &&
@@ -320,10 +324,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
         v.comeFrom.toLowerCase().includes(q) ||
         v.purpose.toLowerCase().includes(q) ||
         v.toDepartment.toLowerCase().includes(q) ||
-        v.remarks.toLowerCase().includes(q)
+        v.remarks.toLowerCase().includes(q) ||
+        v.date.toLowerCase().includes(q) ||
+        v.inTime.toLowerCase().includes(q) ||
+        v.outTime.toLowerCase().includes(q) ||
+        v.enteredBy.toLowerCase().includes(q) ||
+        String(v.id).includes(q)
       );
     });
-  }, [dateVisitors, searchQuery, statusFilter, departmentFilter]);
+
+    if (!q) return matches;
+
+    // Sort global search results with most recent date & latest entry first
+    return [...matches].sort((a, b) => {
+      if (a.date !== b.date) {
+        const ka = a.date.split('.').reverse().join('');
+        const kb = b.date.split('.').reverse().join('');
+        return kb.localeCompare(ka);
+      }
+      const diff = parseTimeToMinutes(b.inTime) - parseTimeToMinutes(a.inTime);
+      if (diff !== 0) return diff;
+      return b.id - a.id;
+    });
+  }, [allVisitors, dateVisitors, searchQuery, statusFilter, departmentFilter]);
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 || statusFilter !== 'all' || departmentFilter !== 'all';
@@ -886,6 +909,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 )}
               </div>
             </div>
+
+            {isGlobalSearch && (
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <span>
+                  Searching all{' '}
+                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                    {allVisitors.length}
+                  </span>{' '}
+                  database records across all dates —{' '}
+                  <span className="font-mono font-bold text-[#0D47A1] dark:text-sky-400">
+                    {filteredVisitors.length}
+                  </span>{' '}
+                  match(es) found
+                </span>
+              </div>
+            )}
           </section>
 
           {/* Visitor Records Viewport */}
@@ -895,6 +934,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 visitors={filteredVisitors}
                 loading={loading}
                 hasActiveFilters={hasActiveFilters}
+                isGlobalSearch={isGlobalSearch}
                 selectedDate={selectedDate}
                 onSelectVisitor={(v) => setSelectedVisitorId(v.docId)}
                 onQuickCheckOut={handleQuickCheckOut}
@@ -908,6 +948,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <VisitorSpreadsheet
                 visitors={filteredVisitors}
                 loading={loading}
+                isGlobalSearch={isGlobalSearch}
                 selectedDate={selectedDate}
                 onSelectVisitor={(v) => setSelectedVisitorId(v.docId)}
                 onQuickCheckOut={handleQuickCheckOut}

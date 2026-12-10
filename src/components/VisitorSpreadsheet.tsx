@@ -6,6 +6,7 @@ import { isNotCheckedOut, isVisitorInside } from '../lib/dateUtils';
 interface VisitorSpreadsheetProps {
   visitors: VisitorRecord[];
   loading: boolean;
+  isGlobalSearch?: boolean;
   selectedDate: string;
   onSelectVisitor: (visitor: VisitorRecord) => void;
   onQuickCheckOut: (visitor: VisitorRecord) => void;
@@ -16,6 +17,7 @@ const ZOOM_STEPS = [75, 90, 100, 115, 130];
 export const VisitorSpreadsheet: React.FC<VisitorSpreadsheetProps> = ({
   visitors,
   loading,
+  isGlobalSearch = false,
   selectedDate,
   onSelectVisitor,
   onQuickCheckOut,
@@ -129,7 +131,9 @@ export const VisitorSpreadsheet: React.FC<VisitorSpreadsheetProps> = ({
                     colSpan={9}
                     className="px-4 py-12 text-center text-slate-500 dark:text-slate-400"
                   >
-                    No visitor records found for {selectedDate}.
+                    {isGlobalSearch
+                      ? 'No matching visitor records found across the database.'
+                      : `No visitor records found for ${selectedDate}.`}
                   </td>
                 </tr>
               ) : (

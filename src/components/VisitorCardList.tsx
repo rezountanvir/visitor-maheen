@@ -7,6 +7,7 @@ import {
   Building2,
   MapPin,
   AlertTriangle,
+  Calendar,
 } from 'lucide-react';
 import { VisitorRecord } from '../types/visitor';
 import {
@@ -22,6 +23,7 @@ interface VisitorCardListProps {
   visitors: VisitorRecord[];
   loading: boolean;
   hasActiveFilters: boolean;
+  isGlobalSearch?: boolean;
   selectedDate: string;
   onSelectVisitor: (visitor: VisitorRecord) => void;
   onQuickCheckOut: (visitor: VisitorRecord) => void;
@@ -47,6 +49,7 @@ export const VisitorCardList: React.FC<VisitorCardListProps> = ({
   visitors,
   loading,
   hasActiveFilters,
+  isGlobalSearch = false,
   selectedDate,
   onSelectVisitor,
   onQuickCheckOut,
@@ -83,14 +86,18 @@ export const VisitorCardList: React.FC<VisitorCardListProps> = ({
     return (
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 py-16 px-6 text-center">
         <p className="text-base font-bold text-slate-900 dark:text-slate-100">
-          {hasActiveFilters
-            ? 'No matching visitor records'
-            : `No visitors registered on ${selectedDate}`}
+          {isGlobalSearch
+            ? 'No matching records in database'
+            : hasActiveFilters
+              ? 'No matching visitor records'
+              : `No visitors registered on ${selectedDate}`}
         </p>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md mx-auto">
-          {hasActiveFilters
-            ? 'Try adjusting your search keywords, status tab, or department filter.'
-            : 'Register a single gate pass or paste a batch list to start logging entries for this date.'}
+          {isGlobalSearch
+            ? 'No visitor records across any date matched your search keywords.'
+            : hasActiveFilters
+              ? 'Try adjusting your search keywords, status tab, or department filter.'
+              : 'Register a single gate pass or paste a batch list to start logging entries for this date.'}
         </p>
         <div className="mt-5 flex items-center justify-center gap-3">
           {hasActiveFilters ? (
@@ -212,6 +219,17 @@ export const VisitorCardList: React.FC<VisitorCardListProps> = ({
 
               {/* Clean Typographic Metadata Line */}
               <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                {isGlobalSearch && (
+                  <>
+                    <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#0D47A1] dark:text-sky-400">
+                      <Calendar className="w-3 h-3" />
+                      {visitor.date}
+                    </span>
+                    <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
+                      ·
+                    </span>
+                  </>
+                )}
                 <span className="font-semibold text-slate-800 dark:text-slate-100">
                   {visitor.purpose || 'Official'}
                 </span>
