@@ -12,8 +12,9 @@ import {
   TrendingUp,
   ClipboardList,
   Plus,
+  MessageCircle,
 } from 'lucide-react';
-import { AppUserSession } from '../types/visitor';
+import { AppUserSession, isOperatorAdmin } from '../types/visitor';
 
 interface SidebarDrawerProps {
   open: boolean;
@@ -29,6 +30,8 @@ interface SidebarDrawerProps {
   onDownloadAllCsv: () => void;
   onOpenCloudStatus: () => void;
   onOpenOperators: () => void;
+  onOpenWhatsAppSettings: () => void;
+  whatsAppNumber?: string;
   onOpenAboutDeveloper: () => void;
   onRequestLogout: () => void;
 }
@@ -54,10 +57,12 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   onDownloadAllCsv,
   onOpenCloudStatus,
   onOpenOperators,
+  onOpenWhatsAppSettings,
+  whatsAppNumber,
   onOpenAboutDeveloper,
   onRequestLogout,
 }) => {
-  const isAdmin = /admin/i.test(session.role);
+  const isAdmin = isOperatorAdmin(session);
 
   const sidebarContent = (isMobileOverlay: boolean) => (
     <div className="h-full flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
@@ -212,17 +217,38 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
             </button>
 
             {isAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  onOpenOperators();
-                  if (isMobileOverlay) onClose();
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
-              >
-                <Users className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                <span>Operator Accounts</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenOperators();
+                    if (isMobileOverlay) onClose();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
+                >
+                  <Users className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                  <span>Operator Accounts</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenWhatsAppSettings();
+                    if (isMobileOverlay) onClose();
+                  }}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <MessageCircle className="w-4 h-4 text-[#128C7E] dark:text-emerald-400 shrink-0" />
+                    <span className="truncate">WhatsApp QR &amp; Number</span>
+                  </span>
+                  {whatsAppNumber && (
+                    <span className="text-[10px] font-mono text-[#128C7E] dark:text-emerald-400 shrink-0">
+                      Set
+                    </span>
+                  )}
+                </button>
+              </>
             )}
 
             <button

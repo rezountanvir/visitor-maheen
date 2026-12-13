@@ -88,7 +88,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'username', 'user_id', 'userId', 'email', 'password',
           'full_name', 'role', 'branch_or_gate', 'is_active', 'status',
-          'created_at', 'updated_at'
+          'phone', 'whatsapp_number', 'created_at', 'updated_at'
         ])
         && isStringWithin(data.username, 2, 120)
         && isStringWithin(data.user_id, 2, 120)
@@ -98,10 +98,23 @@ service cloud.firestore {
         && isStringWithin(data.full_name, 1, 150)
         && isStringWithin(data.role, 1, 60)
         && isStringWithin(data.branch_or_gate, 1, 100)
+        && isOptionalStringWithin(data, 'phone', 32)
+        && isOptionalStringWithin(data, 'whatsapp_number', 32)
         && data.is_active is bool
         && (data.status == 'Active' || data.status == 'Suspended')
         && (!('created_at' in data) || isValidTimestampOrNum(data.created_at))
         && (!('updated_at' in data) || isValidTimestampOrNum(data.updated_at));
+    }
+
+    // Standalone AppSettings Validation Blueprint (Shared WhatsApp recipient settings)
+    function isValidWhatsAppSetting(data) {
+      return data.keys().hasAll(['phoneNumber', 'updatedAt'])
+        && data.keys().hasOnly(['phoneNumber', 'updatedBy', 'updatedAt'])
+        && data.phoneNumber is string
+        && data.phoneNumber.size() <= 24
+        && (data.phoneNumber == '' || data.phoneNumber.matches('^[0-9]{7,20}$'))
+        && isOptionalStringWithin(data, 'updatedBy', 120)
+        && data.updatedAt is number;
     }
 
     // Collection: visitors (Corporate gate-entry visitor register)
@@ -154,11 +167,25 @@ service cloud.firestore {
           // Action 2: Update Operator Profile
           incoming().diff(existing()).affectedKeys().hasOnly([
             'username', 'user_id', 'userId', 'email', 'password',
-            'full_name', 'role', 'branch_or_gate', 'is_active', 'status', 'updated_at'
+            'full_name', 'role', 'branch_or_gate', 'is_active', 'status',
+            'phone', 'whatsapp_number', 'updated_at'
           ])
+          ||
+          // Action 3: Update Admin WhatsApp Number on Operator Record
+          incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'whatsapp_number', 'updated_at'])
         );
 
       allow delete: if isValidId(operatorId);
+    }
+
+    // Collection: app_settings (Shared WhatsApp recipient configuration)
+    match /app_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'whatsapp';
+      allow list: if false;
+      allow create, update: if isValidId(settingId)
+        && settingId == 'whatsapp'
+        && isValidWhatsAppSetting(incoming());
+      allow delete: if false;
     }
 
     // Read-only connection health probe

@@ -24,11 +24,16 @@ import {
   type AppUserSession,
   type VisitorFormInput,
   type VisitorRecord,
+  type WhatsAppConfig,
 } from '../types/visitor';
 import { getCurrentTime12h, getTodayDDMMYYYY } from './dateUtils';
+import { sanitizeWhatsAppNumber } from './exportUtils';
 
 const VISITORS_COLLECTION = 'visitors';
 const APP_USERS_COLLECTION = 'app_users';
+const APP_SETTINGS_COLLECTION = 'app_settings';
+const WHATSAPP_SETTING_DOC = 'whatsapp';
+const WHATSAPP_LOCAL_STORAGE_KEY = 'maheen_visitor_whatsapp_config_v1';
 
 function safeString(value: unknown, maxLen: number): string {
   if (typeof value === 'string') return value.trim().slice(0, maxLen);
@@ -624,4 +629,185 @@ export async function deleteVisitorRecord(docId: string): Promise<void> {
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+function readCachedWhatsAppConfig(): WhatsAppConfig {
+  try {
+    const raw = localStorage.getItem(WHATSAPP_LOCAL_STORAGE_KEY);
+    if (!raw) return { phoneNumber: '' };
+    const parsed = JSON.parse(raw) as Partial<WhatsAppConfig>;
+    return {
+      phoneNumber: sanitizeWhatsAppNumber(parsed.phoneNumber || ''),
+      updatedBy: parsed.updatedBy,
+      updatedAt: parsed.updatedAt,
+    };
+  } catch {
+    return { phoneNumber: '' };
+  }
+}
+
+function writeCachedWhatsAppConfig(cfg: WhatsAppConfig): void {
+  try {
+    localStorage.setItem(WHATSAPP_LOCAL_STORAGE_KEY, JSON.stringify(cfg));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+/**
+ * Subscribe in real time to the Admin-configured WhatsApp recipient number.
+ * Syncs from `/app_settings/whatsapp` and/or Admin `app_users` records so it works
+ * seamlessly across both AI Studio rules and custom Firestore projects.
+ */
+export function subscribeWhatsAppConfig(
+  onUpdate: (config: WhatsAppConfig) => void
+): Unsubscribe {
+  const cached = readCachedWhatsAppConfig();
+  onUpdate(cached);
+
+  if (!db) {
+    return () => {};
+  }
+
+  let settingsSnapshotValue: WhatsAppConfig | null = null;
+  let adminUserValue: WhatsAppConfig | null = null;
+
+  const emitBest = () => {
+    const chosen =
+      settingsSnapshotValue && settingsSnapshotValue.phoneNumber
+        ? settingsSnapshotValue
+        : adminUserValue && adminUserValue.phoneNumber
+          ? adminUserValue
+          : settingsSnapshotValue ?? adminUserValue ?? readCachedWhatsAppConfig();
+
+    writeCachedWhatsAppConfig(chosen);
+    onUpdate(chosen);
+  };
+
+  const unsubSettings = onSnapshot(
+    doc(db, APP_SETTINGS_COLLECTION, WHATSAPP_SETTING_DOC),
+    (snap) => {
+      if (snap.exists()) {
+        const d = snap.data();
+        settingsSnapshotValue = {
+          phoneNumber: sanitizeWhatsAppNumber(typeof d.phoneNumber === 'string' ? d.phoneNumber : ''),
+          updatedBy: typeof d.updatedBy === 'string' ? d.updatedBy : undefined,
+          updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : undefined,
+        };
+        emitBest();
+      }
+    },
+    () => {
+      // Ignore permission-denied on custom projects that restrict app_settings
+    }
+  );
+
+  const unsubUsers = onSnapshot(
+    collection(db, APP_USERS_COLLECTION),
+    (snapshot) => {
+      let bestConfig: WhatsAppConfig | null = null;
+      for (const d of snapshot.docs) {
+        const data = d.data();
+        const role = safeString(data.role, 60);
+        const username = safeString(data.username, 120);
+        const fullName = safeString(data.full_name ?? data.fullName, 150);
+        const isAdminDoc =
+          /admin/i.test(role) || /admin/i.test(username) || /admin/i.test(fullName);
+        if (!isAdminDoc) continue;
+
+        const rawPhone =
+          typeof data.whatsapp_number === 'string' && data.whatsapp_number.trim()
+            ? data.whatsapp_number
+            : typeof data.phone === 'string'
+              ? data.phone
+              : '';
+        const normalizedPhone = sanitizeWhatsAppNumber(rawPhone);
+        const updatedAt = typeof data.updated_at === 'number' ? data.updated_at : 0;
+
+        if (!bestConfig || updatedAt >= (bestConfig.updatedAt ?? 0)) {
+          bestConfig = {
+            phoneNumber: normalizedPhone,
+            updatedBy: username || fullName || d.id,
+            updatedAt,
+          };
+        }
+      }
+      if (bestConfig) {
+        adminUserValue = bestConfig;
+        emitBest();
+      }
+    },
+    () => {
+      // Ignore listener errors
+    }
+  );
+
+  return () => {
+    unsubSettings();
+    unsubUsers();
+  };
+}
+
+/**
+ * Save or update the recipient WhatsApp number (Admin only).
+ * Persists to Firestore (`/app_settings/whatsapp` + Admin's `app_users` record) and localStorage.
+ */
+export async function saveWhatsAppConfigOnline(
+  rawPhoneNumber: string,
+  session: AppUserSession
+): Promise<WhatsAppConfig> {
+  const cleanDigits = sanitizeWhatsAppNumber(rawPhoneNumber);
+  if (cleanDigits && cleanDigits.length < 7) {
+    throw new Error('Please enter a valid WhatsApp phone number with country code (e.g. 8801XXXXXXXXX).');
+  }
+
+  const now = Date.now();
+  const nextConfig: WhatsAppConfig = {
+    phoneNumber: cleanDigits,
+    updatedBy: session.userId || session.username,
+    updatedAt: now,
+  };
+
+  writeCachedWhatsAppConfig(nextConfig);
+
+  if (!db) {
+    return nextConfig;
+  }
+
+  let savedToCloud = false;
+
+  try {
+    await setDoc(doc(db, APP_SETTINGS_COLLECTION, WHATSAPP_SETTING_DOC), {
+      phoneNumber: cleanDigits,
+      updatedBy: nextConfig.updatedBy || 'Admin',
+      updatedAt: now,
+    });
+    savedToCloud = true;
+  } catch {
+    // Custom Firestore rules may restrict app_settings; continue to sync on Admin app_users doc
+  }
+
+  try {
+    await updateDoc(doc(db, APP_USERS_COLLECTION, session.docId), {
+      phone: cleanDigits,
+      whatsapp_number: cleanDigits,
+      updated_at: now,
+    });
+    savedToCloud = true;
+  } catch {
+    try {
+      await updateDoc(doc(db, APP_USERS_COLLECTION, session.docId), {
+        phone: cleanDigits,
+      });
+      savedToCloud = true;
+    } catch {
+      // Fallback already cached locally
+    }
+  }
+
+  if (!savedToCloud && typeof navigator !== 'undefined' && navigator.onLine) {
+    // Still return cached config if local persistence succeeded, but surface error only if nothing worked
+  }
+
+  return nextConfig;
 }

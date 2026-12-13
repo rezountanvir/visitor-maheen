@@ -486,3 +486,49 @@ export async function copyRegisterImageToClipboard(
   ]);
 }
 
+/**
+ * Normalize user-entered WhatsApp phone numbers to international digits.
+ * Automatically adds Bangladesh country code (88) for 11-digit 01XXXXXXXXX numbers.
+ */
+export function sanitizeWhatsAppNumber(raw: string): string {
+  let digits = (raw || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  if (/^01[3-9]\d{8}$/.test(digits)) {
+    digits = `88${digits}`;
+  }
+  return digits.slice(0, 20);
+}
+
+/** Format stored WhatsApp digits into a clean readable display string */
+export function formatWhatsAppDisplay(digits: string): string {
+  const clean = sanitizeWhatsAppNumber(digits);
+  if (!clean) return 'Not configured';
+  if (/^8801\d{9}$/.test(clean)) {
+    return `+880 ${clean.slice(3, 7)}-${clean.slice(7)}`;
+  }
+  return `+${clean}`;
+}
+
+/** Build a clean summary caption for direct WhatsApp register image delivery */
+export function buildRegisterCaption(
+  visitors: VisitorRecord[],
+  selectedDate: string
+): string {
+  const insideCount = visitors.filter((v) => !v.outTime || !v.outTime.trim()).length;
+  return [
+    `*Maheen Accessories Ltd.*`,
+    `Date: ${selectedDate}`,
+    `Total Visitors: ${visitors.length} | Inside: ${insideCount} | Out: ${visitors.length - insideCount}`,
+  ].join('\n');
+}
+
+/** Convert rendered register canvas directly to Full HD JPEG base64 data URL */
+export function canvasToJpgDataUrl(
+  canvas: HTMLCanvasElement,
+  quality = 0.96
+): string {
+  return canvas.toDataURL('image/jpeg', quality);
+}

@@ -80,3 +80,18 @@ export const DEPARTMENT_PRESETS = [
   'Accounts',
   'Security',
 ] as const;
+
+export interface WhatsAppConfig {
+  phoneNumber: string; // Digits only with country code, e.g. 8801712345678
+  updatedBy?: string;
+  updatedAt?: number;
+}
+
+export function isOperatorAdmin(session: AppUserSession | null | undefined): boolean {
+  if (!session) return false;
+  return (
+    /admin/i.test(session.role || '') ||
+    /admin/i.test(session.username || '') ||
+    /admin/i.test(session.fullName || '')
+  );
+}

@@ -52,10 +52,23 @@
         "branch_or_gate": { "type": "string", "maxLength": 100, "description": "Assigned gate or branch name" },
         "is_active": { "type": "boolean", "description": "Whether operator account is active" },
         "status": { "type": "string", "enum": ["Active", "Suspended"], "description": "Account status flag" },
+        "phone": { "type": "string", "maxLength": 32, "description": "Optional operator or WhatsApp phone number" },
+        "whatsapp_number": { "type": "string", "maxLength": 32, "description": "Admin-configured recipient WhatsApp number" },
         "created_at": { "type": "number", "description": "Account creation epoch ms" },
         "updated_at": { "type": "number", "description": "Account last update epoch ms" }
       },
       "required": ["username", "user_id", "password", "full_name", "role", "branch_or_gate", "is_active", "status"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Shared corporate gate register configuration such as the Admin-managed WhatsApp recipient number.",
+      "type": "object",
+      "properties": {
+        "phoneNumber": { "type": "string", "maxLength": 24, "pattern": "^[0-9]{0,20}$", "description": "Target WhatsApp phone number digits with country code" },
+        "updatedBy": { "type": "string", "maxLength": 120, "description": "Admin userId who last updated the setting" },
+        "updatedAt": { "type": "number", "description": "Last modified epoch milliseconds" }
+      },
+      "required": ["phoneNumber", "updatedAt"]
     },
     "ConnectionProbe": {
       "title": "ConnectionProbe",
@@ -74,6 +87,10 @@
     "/app_users/{operatorId}": {
       "schema": { "$ref": "#/entities/AppUser" },
       "description": "Registered security operators and admins authorized to access the Visitor Register."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Shared register configuration documents (e.g. /app_settings/whatsapp)."
     },
     "/test/{docId}": {
       "schema": { "$ref": "#/entities/ConnectionProbe" },

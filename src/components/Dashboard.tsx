@@ -31,6 +31,7 @@ import {
   ViewMode,
   VisitorFormInput,
   VisitorRecord,
+  WhatsAppConfig,
 } from '../types/visitor';
 import {
   ddMMyyyyToIso,
@@ -49,6 +50,7 @@ import {
   deleteVisitorRecord,
   forceRefreshVisitorsFromServer,
   subscribeToVisitors,
+  subscribeWhatsAppConfig,
   updateVisitorOutTime,
   updateVisitorRecord,
 } from '../lib/visitorService';
@@ -65,6 +67,7 @@ import { AboutDeveloperModal } from './AboutDeveloperModal';
 import { OperatorsModal } from './OperatorsModal';
 import { LogoutConfirmModal } from './LogoutConfirmModal';
 import { ShareImageModal } from './ShareImageModal';
+import { WhatsAppSettingsModal } from './WhatsAppSettingsModal';
 
 const SHARE_TOGGLE_KEY = 'maheen_visitor_show_share_btn';
 
@@ -145,6 +148,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [cloudStatusOpen, setCloudStatusOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [operatorsOpen, setOperatorsOpen] = useState(false);
+  const [whatsAppSettingsOpen, setWhatsAppSettingsOpen] = useState(false);
+  const [whatsAppConfig, setWhatsAppConfig] = useState<WhatsAppConfig>({ phoneNumber: '' });
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
   // Live ticking gate clock
@@ -215,6 +220,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
     return () => unsubscribe();
   }, [onNotify]);
+
+  // Real-time subscription to Admin-configured WhatsApp recipient number
+  useEffect(() => {
+    const unsub = subscribeWhatsAppConfig((cfg) => {
+      setWhatsAppConfig(cfg);
+    });
+    return () => unsub();
+  }, []);
 
   const handleToggleShareButton = useCallback((enabled: boolean) => {
     setShowShareButton(enabled);
@@ -459,6 +472,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         onDownloadAllCsv={handleDownloadAllCsv}
         onOpenCloudStatus={() => setCloudStatusOpen(true)}
         onOpenOperators={() => setOperatorsOpen(true)}
+        onOpenWhatsAppSettings={() => setWhatsAppSettingsOpen(true)}
+        whatsAppNumber={whatsAppConfig.phoneNumber}
         onOpenAboutDeveloper={() => setAboutOpen(true)}
         onRequestLogout={() => setLogoutModalOpen(true)}
       />
@@ -1053,12 +1068,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
         onNotify={(msg) => onNotify(msg, 'success')}
       />
 
-      {/* Share Register Image Popup (Download / Copy) */}
+      {/* Share Register Image Popup (Download / Copy / WhatsApp) */}
       <ShareImageModal
         open={shareModalOpen}
         visitors={dateVisitors}
         selectedDate={selectedDate}
+        session={session}
+        whatsAppConfig={whatsAppConfig}
+        onUpdateWhatsAppConfig={setWhatsAppConfig}
+        onOpenWhatsAppSettings={() => {
+          setShareModalOpen(false);
+          setWhatsAppSettingsOpen(true);
+        }}
         onClose={() => setShareModalOpen(false)}
+        onNotify={onNotify}
+      />
+
+      {/* Admin WhatsApp Recipient Settings Modal */}
+      <WhatsAppSettingsModal
+        open={whatsAppSettingsOpen}
+        session={session}
+        config={whatsAppConfig}
+        onSaved={setWhatsAppConfig}
+        onClose={() => setWhatsAppSettingsOpen(false)}
         onNotify={onNotify}
       />
 
